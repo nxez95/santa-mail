@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>北極聖誕郵局 | 寫給聖誕老公公的專屬信箱</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts 節日與溫馨繁體中文字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2canvas 支援將回信卡片匯出成圖片 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        christmas: {
+                            red: '#8B0000',
+                            brightRed: '#B22222',
+                            green: '#1B4332',
+                            lightGreen: '#2D6A4F',
+                            gold: '#D4AF37',
+                            lightGold: '#F3E5AB',
+                            parchment: '#FDF8E7',
+                            ink: '#3E2723'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        festive: ['"Mountains of Christmas"', '"Noto Serif TC"', 'cursive']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top, #1B4332 0%, #0D261C 60%, #071710 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #3E2723;
+        }
+
+        /* 羊皮紙質感 */
+        .parchment-paper {
+            background-color: #FDF8E7;
+            background-image: 
+                radial-gradient(rgba(212, 175, 55, 0.14) 1px, transparent 0),
+                linear-gradient(to bottom right, rgba(255, 255, 255, 0.7), rgba(245, 230, 200, 0.85));
+            background-size: 20px 20px, 100% 100%;
+            border: 2px solid #E6D2A8;
+        }
+
+        /* 航空信封紅綠斜紋邊框 */
+        .airmail-border {
+            background: repeating-linear-gradient(
+                -45deg,
+                #8B0000,
+                #8B0000 12px,
+                #FDF8E7 12px,
+                #FDF8E7 24px,
+                #1B4332 24px,
+                #1B4332 36px,
+                #FDF8E7 36px,
+                #FDF8E7 48px
+            );
+            padding: 6px;
+        }
+
+        /* 雪花背景畫布 */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* 金色火漆印章質感 */
+        .wax-seal {
+            background: radial-gradient(circle at 30% 30%, #F5D061, #D4AF37 55%, #997A15 95%);
+            box-shadow: 0 4px 12px rgba(153, 122, 21, 0.5), inset 0 2px 5px rgba(255, 255, 255, 0.65), inset 0 -3px 6px rgba(102, 77, 0, 0.6);
+            border: 3px dashed rgba(255, 248, 220, 0.7);
+        }
+
+        /* 寄信飛出與雪橇動畫 */
+        @keyframes flyToNorthPole {
+            0% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+            30% { transform: scale(0.85) translateY(-20px) rotate(-5deg); opacity: 1; }
+            100% { transform: scale(0.1) translate(320px, -420px) rotate(25deg); opacity: 0; }
+        }
+        .animate-fly-letter {
+            animation: flyToNorthPole 1.3s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+
+        @keyframes sleighAcross {
+            0% { transform: translateX(-120%) translateY(20px) rotate(-5deg); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateX(120vw) translateY(-80px) rotate(-10deg); opacity: 0; }
+        }
+        .animate-sleigh {
+            animation: sleighAcross 3s ease-in-out forwards;
+        }
+
+        @keyframes revealCard {
+            0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-reveal {
+            animation: revealCard 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 列印時只顯示回信卡片 */
+        @media print {
+            body * { visibility: hidden; }
+            #printable-reply-card, #printable-reply-card * { visibility: visible; }
+            #printable-reply-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 4px double #D4AF37 !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="relative selection:bg-christmas-gold selection:text-christmas-red">
+
+    <!-- 飄雪畫布 -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- 雪橇飛過動畫遮罩 -->
+    <div id="sleigh-animation-overlay" class="fixed inset-0 pointer-events-none z-50 hidden flex items-center">
+        <div id="sleigh-runner" class="text-5xl md:text-7xl drop-shadow-[0_0_20px_rgba(243,229,171,0.9)] whitespace-nowrap">
+            🦌🦌🛷🎅✨ <span class="text-xl md:text-3xl font-serif text-christmas-lightGold font-bold bg-christmas-red/90 px-4 py-1.5 rounded-full border border-christmas-gold">信件正在飛往北極囉！</span>
+        </div>
+    </div>
+
+    <!-- 自訂 Toast 提示容器 -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Firebase 尚未設定提示橫幅 (僅在 apiKey 還是預設值時顯示) -->
+    <div id="firebase-demo-banner" class="hidden relative z-30 bg-amber-900/95 border-b border-christmas-gold text-amber-100 px-4 py-2.5 text-center text-xs sm:text-sm">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2">
+            <span>⚠️ <strong>目前為本機展示模式</strong>（尚未填入你的 Firebase 設定檔，資料暫存於此瀏覽器）。</span>
+            <span class="text-christmas-lightGold underline font-bold">將下方的 firebaseConfig 換成你的金鑰，即可跨手機/電腦即時同步！</span>
+        </div>
+    </div>
+
+    <!-- 頂部標題區 -->
+    <header class="relative z-20 pt-6 pb-4 px-4 text-center">
+        <div class="max-w-4xl mx-auto">
+            <div class="inline-flex items-center gap-2 bg-christmas-red/85 text-christmas-lightGold text-xs sm:text-sm tracking-widest uppercase font-bold px-4 py-1 rounded-full border border-christmas-gold/50 shadow mb-2">
+                <span>🎄</span>
+                <span>North Pole Private Express • 北極加密特快郵局</span>
+                <span>🎄</span>
+            </div>
+            <h1 id="main-title" class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-christmas-lightGold drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
+                寫給聖誕老公公的信
+            </h1>
+            <p id="main-subtitle" class="text-amber-100/90 mt-2 text-xs sm:text-sm md:text-base max-w-xl mx-auto">
+                寫下你的聖誕願望與照片，送出後會獲得一組「4 位數專屬秘密代碼」，只有你們家看得到喔！
+            </p>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 模式一：小朋友寫信與收信端 (Kid's View)                                 -->
+    <!-- ===================================================================== -->
+    <main id="kid-view" class="relative z-20 max-w-4xl mx-auto px-4 pb-24">
+
+        <!-- 導覽分頁切換 -->
+        <div class="flex justify-center mb-6">
+            <div class="bg-christmas-green/90 p-1.5 rounded-2xl border border-christmas-gold/40 shadow-xl inline-flex gap-2 backdrop-blur-sm">
+                <button onclick="switchKidTab('write')" id="tab-btn-write" class="px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 bg-christmas-red text-white shadow-md">
+                    <i class="fa-solid fa-feather-pointed"></i>
+                    <span>1. 寫信寄往北極</span>
+                </button>
+                <button onclick="switchKidTab('inbox')" id="tab-btn-inbox" class="px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 text-amber-100 hover:bg-white/10 relative">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                    <span>2. 輸入代碼看回信</span>
+                    <span id="tab-unread-dot" class="hidden w-2.5 h-2.5 rounded-full bg-christmas-gold animate-ping"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- 分頁 A：小朋友寫信表單                                            -->
+        <!-- =============================================================== -->
+        <section id="kid-write-section">
+            <div id="letter-envelope-wrapper" class="airmail-border rounded-3xl shadow-2xl">
+                <div class="parchment-paper rounded-[20px] p-6 sm:p-10 relative overflow-hidden">
+
+                    <!-- 右上角北極郵票 -->
+                    <div class="hidden sm:flex flex-col items-center justify-center w-24 h-28 bg-christmas-red text-christmas-lightGold border-4 border-dotted border-christmas-parchment rounded-lg shadow-md absolute top-6 right-6 rotate-3 select-none">
+                        <span class="text-3xl mb-1">🦌</span>
+                        <span class="text-[10px] font-bold tracking-wider">PRIVATE MAIL</span>
+                        <span class="text-xs font-serif font-bold">北極加密郵票</span>
+                        <span class="text-[10px] opacity-80">25 DEC</span>
+                    </div>
+
+                    <div class="border-b-2 border-dashed border-amber-800/20 pb-4 mb-6 pr-0 sm:pr-28">
+                        <div class="flex items-center gap-2 text-christmas-red font-serif font-bold text-xl sm:text-2xl">
+                            <span>🎅</span>
+                            <h2>親愛的聖誕老公公：</h2>
+                        </div>
+                        <p class="text-xs sm:text-sm text-amber-900/75 mt-1">填寫好信紙並按下「寄往北極」，系統就會發給你一組 4 位數秘密代碼！</p>
+                    </div>
+
+                    <form id="santa-letter-form" onsubmit="handleSendLetter(event)" class="space-y-6">
+                        
+                        <!-- 小朋友名字 & 乖寶寶指數 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="kid-name" class="block font-bold text-christmas-ink mb-1.5 text-sm sm:text-base">
+                                    <i class="fa-solid fa-child-reaching text-christmas-red mr-1"></i> 我的名字是 <span class="text-christmas-red">*</span>
+                                </label>
+                                <input type="text" id="kid-name" required maxlength="20" placeholder="例如：小宇 / 樂樂" 
+                                    class="w-full px-4 py-3 rounded-xl bg-white/85 border-2 border-amber-800/20 focus:border-christmas-red focus:ring-2 focus:ring-christmas-red/20 outline-none transition text-base font-medium">
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-christmas-ink mb-1.5 text-sm sm:text-base">
+                                    <i class="fa-solid fa-star text-christmas-gold mr-1"></i> 今年的乖寶寶指數 (1~5顆星)
+                                </label>
+                                <div class="flex items-center gap-1.5 bg-white/85 border-2 border-amber-800/20 rounded-xl px-4 py-2.5" id="star-rating-box">
+                                    <button type="button" onclick="setStarRating(1)" class="star-btn text-2xl transition transform hover:scale-110 text-christmas-gold" data-star="1">⭐</button>
+                                    <button type="button" onclick="setStarRating(2)" class="star-btn text-2xl transition transform hover:scale-110 text-christmas-gold" data-star="2">⭐</button>
+                                    <button type="button" onclick="setStarRating(3)" class="star-btn text-2xl transition transform hover:scale-110 text-christmas-gold" data-star="3">⭐</button>
+                                    <button type="button" onclick="setStarRating(4)" class="star-btn text-2xl transition transform hover:scale-110 text-christmas-gold" data-star="4">⭐</button>
+                                    <button type="button" onclick="setStarRating(5)" class="star-btn text-2xl transition transform hover:scale-110 text-christmas-gold" data-star="5">⭐</button>
+                                    <span id="star-rating-label" class="ml-2 text-xs sm:text-sm font-bold text-christmas-green">5 顆星超級乖寶寶！</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 今年做過的好事 -->
+                        <div>
+                            <label for="kid-deeds" class="block font-bold text-christmas-ink mb-1.5 text-sm sm:text-base">
+                                <i class="fa-solid fa-heart text-christmas-red mr-1"></i> 我今年做過最棒的好事是...
+                            </label>
+                            <input type="text" id="kid-deeds" maxlength="150" placeholder="例如：我有自己收玩具、照顧弟弟妹妹、還有把青菜吃光光！" 
+                                class="w-full px-4 py-3 rounded-xl bg-white/85 border-2 border-amber-800/20 focus:border-christmas-red focus:ring-2 focus:ring-christmas-red/20 outline-none transition text-base">
+                        </div>
+
+                        <!-- 聖誕願望清單 -->
+                        <div>
+                            <label for="kid-wish" class="block font-bold text-christmas-ink mb-1.5 text-sm sm:text-base">
+                                <i class="fa-solid fa-gift text-christmas-green mr-1"></i> 我想對聖誕老人說的話 & 聖誕願望 <span class="text-christmas-red">*</span>
+                            </label>
+                            <textarea id="kid-wish" rows="4" required maxlength="800" placeholder="寫下你想跟聖誕老公公分享的心情，或是你最期待收到的聖誕禮物..." 
+                                class="w-full px-4 py-3 rounded-xl bg-white/85 border-2 border-amber-800/20 focus:border-christmas-red focus:ring-2 focus:ring-christmas-red/20 outline-none transition text-base leading-relaxed"></textarea>
+                        </div>
+
+                        <!-- 夾帶附件照片 -->
+                        <div class="bg-amber-900/5 p-4 rounded-2xl border-2 border-dashed border-amber-800/25">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <label class="block font-bold text-christmas-ink text-sm sm:text-base">
+                                        <i class="fa-solid fa-camera-retro text-christmas-red mr-1"></i> 夾帶附件照片（選填）
+                                    </label>
+                                    <p class="text-xs text-amber-900/70 mt-0.5">可以附上你的聖誕畫作、手寫願望清單或生活照（系統會自動壓縮優化上傳）</p>
+                                </div>
+                                <label for="kid-photo-input" class="cursor-pointer inline-flex items-center justify-center gap-2 bg-christmas-green hover:bg-christmas-lightGreen text-white font-bold px-4 py-2.5 rounded-xl shadow transition active:scale-95 text-sm shrink-0">
+                                    <i class="fa-solid fa-image"></i>
+                                    <span>選擇照片</span>
+                                </label>
+                                <input type="file" id="kid-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                            </div>
+
+                            <!-- 照片即時預覽 -->
+                            <div id="photo-preview-box" class="hidden mt-4 pt-4 border-t border-amber-800/15">
+                                <div class="relative inline-block">
+                                    <img id="photo-preview-img" src="" alt="附件照片預覽" class="max-h-52 rounded-xl border-4 border-white shadow-md object-contain bg-white">
+                                    <button type="button" onclick="removeUploadedPhoto()" title="移除照片" class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-christmas-red text-white shadow-lg flex items-center justify-center hover:bg-christmas-brightRed transition">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                                <p id="photo-size-info" class="text-xs text-christmas-green font-medium mt-1.5"></p>
+                            </div>
+                        </div>
+
+                        <!-- 寄出按鈕 -->
+                        <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-2 text-xs sm:text-sm text-amber-900/80">
+                                <span class="text-xl">🔐</span>
+                                <span>每封信都會產生專屬 4 位數代碼，保障隱私不被外人看到</span>
+                            </div>
+                            <button type="submit" id="send-letter-btn" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-christmas-red to-christmas-brightRed hover:from-red-800 hover:to-red-600 text-white font-bold text-lg shadow-xl hover:shadow-2xl transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-3 border-2 border-christmas-gold/60">
+                                <span>寄往北極</span>
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- 分頁 B：輸入 4 位數代碼查看回信 (完全私密，不顯示公開清單)        -->
+        <!-- =============================================================== -->
+        <section id="kid-inbox-section" class="hidden space-y-6">
+            
+            <!-- 4 位數代碼查詢卡片 -->
+            <div class="parchment-paper rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-christmas-gold/60 text-center">
+                <div class="w-14 h-14 rounded-full bg-christmas-red text-christmas-lightGold text-2xl flex items-center justify-center mx-auto mb-3 shadow-md border-2 border-christmas-gold">
+                    🔑
+                </div>
+                <h2 class="font-serif text-2xl font-bold text-christmas-ink">輸入 4 位數專屬代碼查看信件</h2>
+                <p class="text-xs sm:text-sm text-amber-900/75 mt-1 max-w-md mx-auto">
+                    請輸入寄信時獲得的 4 位數字代碼，就能查看信件進度或拆開聖誕老公公的回信喔！
+                </p>
+
+                <!-- 4 位數輸入框與查詢按鈕 -->
+                <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                    <input type="text" id="kid-lookup-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例如：4829"
+                        onkeydown="if(event.key==='Enter') lookupLetterByCode()"
+                        class="w-full sm:w-48 px-4 py-3.5 rounded-2xl bg-white border-2 border-amber-800/30 focus:border-christmas-red outline-none text-center text-2xl font-mono font-black tracking-[0.35em] text-christmas-red placeholder:text-base placeholder:tracking-normal placeholder:font-sans placeholder:font-normal">
+                    <button onclick="lookupLetterByCode()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-christmas-green hover:bg-christmas-lightGreen text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>開啟信箱</span>
+                    </button>
+                </div>
+
+                <!-- 本機儲存的代碼快捷按鈕 -->
+                <div id="saved-codes-container" class="hidden mt-5 pt-4 border-t border-amber-800/15">
+                    <p class="text-xs font-bold text-amber-900/70 mb-2">📌 這台裝置寄出的信件代碼（點擊快速查看）：</p>
+                    <div id="saved-codes-chips" class="flex flex-wrap justify-center gap-2"></div>
+                </div>
+            </div>
+
+            <!-- 查詢結果顯示區 (動態呈現：即時回信通知橫幅 + 信封拆信 + 回信卡片) -->
+            <div id="kid-lookup-result-area" class="space-y-6"></div>
+
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 模式二：聖誕老公公秘密工作坊 (Santa Workshop)          -->
+    <!-- ===================================================================== -->
+    <main id="santa-view" class="hidden relative z-20 max-w-3xl mx-auto px-4 pb-24">
+        
+        <!-- 工作坊頂部標題列 -->
+        <div class="bg-christmas-red/95 backdrop-blur-md border-2 border-christmas-gold/60 rounded-2xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl text-amber-50">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-full bg-christmas-gold text-christmas-red flex items-center justify-center text-2xl shadow-inner font-bold shrink-0">
+                    🎅
+                </div>
+                <div>
+                    <h2 class="font-serif font-bold text-lg sm:text-xl text-christmas-lightGold">北極工作坊（專屬通道）</h2>
+                    <p class="text-xs text-amber-100/85">輸入小朋友的 4 位數專屬代碼，即可</p>
+                </div>
+            </div>
+            <button onclick="switchToKidMode()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition flex items-center justify-center gap-2 border border-white/25 shrink-0">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>返回小朋友畫面</span>
+            </button>
+        </div>
+
+        <!-- 步驟 1：輸入 4 位數代碼驗證解鎖單一信件 -->
+        <div id="santa-code-gate" class="parchment-paper rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-christmas-gold/50 text-center mb-6">
+            <h3 class="font-serif text-xl sm:text-2xl font-bold text-christmas-ink">請輸入這封信的 4 位數秘密代碼</h3>
+            <p class="text-xs sm:text-sm text-amber-900/75 mt-1">為了保護每個家庭的隱私，工作坊一次僅開啟對應代碼的那一封信件。</p>
+
+            <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                <input type="text" id="santa-admin-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4位數代碼"
+                    onkeydown="if(event.key==='Enter') unlockLetterForSanta()"
+                    class="w-full sm:w-48 px-4 py-3 rounded-2xl bg-white border-2 border-amber-800/30 focus:border-christmas-red outline-none text-center text-2xl font-mono font-black tracking-[0.35em] text-christmas-red placeholder:text-base placeholder:tracking-normal placeholder:font-sans placeholder:font-normal">
+                <button onclick="unlockLetterForSanta()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-christmas-red hover:bg-christmas-brightRed text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-unlock-keyhole"></i>
+                    <span>讀取信件並回信</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 步驟 2：讀取成功後顯示小朋友來信與親筆回信編輯器 -->
+        <div id="santa-editor-panel" class="hidden parchment-paper rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-christmas-gold/60 space-y-6 animate-reveal">
+            
+            <!-- 小朋友來信內容 -->
+            <div class="bg-white/90 rounded-2xl p-5 sm:p-6 border border-amber-800/20 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-800/15 pb-3 mb-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold bg-christmas-red text-white px-2.5 py-0.5 rounded-full">代碼：<span id="admin-display-code" class="font-mono">0000</span></span>
+                            <span id="admin-display-date" class="text-xs text-amber-900/60"></span>
+                        </div>
+                        <h3 id="admin-display-name" class="font-serif text-2xl font-bold text-christmas-ink mt-1.5">小朋友名字</h3>
+                    </div>
+                    <div id="admin-reply-status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-200 text-amber-900">
+                        尚未回覆
+                    </div>
+                </div>
+
+                <div class="space-y-3 text-sm sm:text-base">
+                    <p><strong class="text-christmas-green">乖寶寶指數：</strong><span id="admin-display-stars"></span></p>
+                    <p id="admin-deeds-wrapper"><strong class="text-christmas-green">今年做的好事：</strong><span id="admin-display-deeds"></span></p>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                        <p class="text-xs font-bold text-amber-900/60 mb-1">小朋友的願望與信件內容：</p>
+                        <p id="admin-display-wish" class="whitespace-pre-line leading-relaxed text-christmas-ink font-medium"></p>
+                    </div>
+                </div>
+
+                <!-- 附件照片 -->
+                <div id="admin-photo-wrapper" class="hidden mt-4 pt-4 border-t border-amber-800/15">
+                    <p class="text-xs font-bold text-christmas-red mb-2"><i class="fa-solid fa-paperclip mr-1"></i>小朋友夾帶的附件照片（點擊可放大）：</p>
+                    <img id="admin-display-photo" src="" alt="附件照片" onclick="openImageModal(this.src)" class="max-h-56 rounded-xl border-2 border-christmas-gold/60 shadow cursor-zoom-in hover:opacity-95 transition">
+                </div>
+            </div>
+
+            <!-- 聖誕老公公親筆回信編輯區 (完全空白，無預設文字) -->
+            <div class="bg-christmas-green/5 rounded-2xl p-5 sm:p-6 border-2 border-christmas-green/30 space-y-4">
+                <div>
+                    <h4 class="font-serif font-bold text-xl text-christmas-green flex items-center gap-2">
+                        <span>✍️</span> 撰寫聖誕老公公的親筆回信
+                    </h4>
+                    <p class="text-xs text-amber-900/75 mt-1">
+                        請在下方親自寫下要回覆給寶貝的話（無任何預設文字）。按下「送出回信給小朋友」後，小朋友輸入代碼就會立刻看到新回信通知！
+                    </p>
+                </div>
+
+                <div>
+                    <textarea id="santa-reply-textarea" rows="6" placeholder="在這裡親手寫下給小朋友的聖誕回信吧..." 
+                        class="w-full p-4 rounded-xl bg-white border-2 border-christmas-green/30 focus:border-christmas-green outline-none text-base leading-relaxed"></textarea>
+                </div>
+
+                <!-- 選擇北極專屬印章 -->
+                <div>
+                    <p class="text-xs font-bold text-amber-900/80 mb-2">選擇要蓋在信紙上的北極官方印章：</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="santa-stamp" value="official-post" checked class="peer hidden">
+                            <div class="p-3 rounded-xl border-2 border-amber-800/20 bg-white peer-checked:border-christmas-red peer-checked:bg-red-50 transition flex items-center gap-2.5">
+                                <span class="text-2xl">📮</span>
+                                <div class="text-xs">
+                                    <div class="font-bold text-christmas-red">北極郵政官方認證</div>
+                                    <div class="text-amber-900/60">North Pole Official</div>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="santa-stamp" value="good-kid-award" class="peer hidden">
+                            <div class="p-3 rounded-xl border-2 border-amber-800/20 bg-white peer-checked:border-christmas-red peer-checked:bg-red-50 transition flex items-center gap-2.5">
+                                <span class="text-2xl">🏅</span>
+                                <div class="text-xs">
+                                    <div class="font-bold text-christmas-red">乖寶寶特等獎</div>
+                                    <div class="text-amber-900/60">Super Nice List</div>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="santa-stamp" value="reindeer-express" class="peer hidden">
+                            <div class="p-3 rounded-xl border-2 border-amber-800/20 bg-white peer-checked:border-christmas-red peer-checked:bg-red-50 transition flex items-center gap-2.5">
+                                <span class="text-2xl">🦌</span>
+                                <div class="text-xs">
+                                    <div class="font-bold text-christmas-red">馴鹿特快專遞</div>
+                                    <div class="text-amber-900/60">Rudolph Express</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                    <button type="button" id="submit-reply-btn" onclick="submitSantaReply()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-christmas-green hover:bg-christmas-lightGreen text-white font-bold text-base shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>送出回信給小朋友</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 底部角落：聖誕老公公通道按鈕                                -->
+    <!-- ===================================================================== -->
+    <footer class="relative z-30 pb-8 pt-4 px-4 text-center">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-100/65 border-t border-white/10 pt-4">
+            <p>© 2026 北極聖誕郵局 North Pole Private Post Office • 專屬代碼加密守護每個家的聖誕奇蹟</p>
+            <button onclick="switchToSantaMode()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-christmas-lightGold font-bold transition border border-christmas-gold/40 shadow">
+                <span>🎅 聖誕秘密通道（聖誕老公公工作坊）</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- 彈出視窗 1：寄信成功！顯示 4 位數專屬秘密代碼                          -->
+    <!-- ===================================================================== -->
+    <div id="code-success-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="parchment-paper rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-christmas-gold text-center relative animate-reveal">
+            <div class="w-16 h-16 rounded-full bg-christmas-green text-christmas-lightGold text-3xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-christmas-gold">
+                🎉
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-christmas-ink">信件已成功飛往北極！</h3>
+            <p class="text-xs sm:text-sm text-amber-900/80 mt-2">
+                這是屬於 <strong id="modal-kid-name" class="text-christmas-red"></strong> 的專屬秘密代碼：
+            </p>
+
+            <!-- 超大金色 4 位數代碼顯示框 -->
+            <div class="my-5 bg-gradient-to-br from-christmas-red to-red-950 rounded-2xl p-5 border-2 border-christmas-gold shadow-inner">
+                <div class="text-[11px] uppercase tracking-widest text-amber-200/80 mb-1">SECRET POSTAL CODE</div>
+                <div id="modal-generated-code" class="font-mono text-5xl sm:text-6xl font-black tracking-[0.25em] text-christmas-lightGold drop-shadow-[0_2px_8px_rgba(212,175,55,0.6)] pl-3">
+                    0000
+                </div>
+                <button type="button" onclick="copyGeneratedCode()" class="mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-christmas-gold hover:bg-amber-300 text-christmas-red font-extrabold text-xs shadow transition active:scale-95">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>一鍵複製代碼</span>
+                </button>
+            </div>
+
+            <div class="bg-amber-900/10 rounded-xl p-3.5 text-left text-xs sm:text-sm text-christmas-ink space-y-1.5 border border-amber-800/20">
+                <p class="font-bold text-christmas-red"><i class="fa-solid fa-triangle-exclamation mr-1"></i>重要提醒：</p>
+                <p>請家長記好這組 <strong>4 位數專屬代碼</strong>！之後憑這組代碼就能進入工作坊寫回信，小朋友也能用這組代碼查看聖誕老公公的回信，<strong>完全不會被其他人看到喔！</strong></p>
+            </div>
+
+            <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+                <button type="button" onclick="closeCodeModalAndGoInbox()" class="w-full py-3 rounded-xl bg-christmas-green hover:bg-christmas-lightGreen text-white font-bold text-sm shadow transition">
+                    我知道了，前往查看信箱
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈出視窗 2：照片放大檢視燈箱                                            -->
+    <!-- ===================================================================== -->
+    <div id="image-lightbox-modal" onclick="closeImageModal()" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
+        <div class="relative max-w-3xl w-full flex flex-col items-center">
+            <img id="lightbox-img" src="" alt="放大檢視" class="max-h-[82vh] max-w-full rounded-2xl border-4 border-christmas-gold shadow-2xl object-contain bg-white">
+            <p class="text-white/85 text-sm mt-3 bg-black/60 px-4 py-1.5 rounded-full">點擊畫面任意處關閉預覽</p>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- Firebase SDK 與應用程式核心邏輯                                       -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // =====================================================================
+        // 【請在這裡貼上你的 Firebase 設定檔 (firebaseConfig)】
+        // =====================================================================
+        const firebaseConfig = {
+  apiKey: "AIzaSyDLvkEw0SgeIZ9dq1aFVm-17soc5VZFmxI",
+  authDomain: "north-pole-post-21e0f.firebaseapp.com",
+  projectId: "north-pole-post-21e0f",
+  storageBucket: "north-pole-post-21e0f.firebasestorage.app",
+  messagingSenderId: "571854193729",
+  appId: "1:571854193729:web:c3b5a23724ac552cc1b2c0"
+        };
+
+        // 判斷是否已填入真實 Firebase 金鑰
+        const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "AIzaSyDLvkEw0SgeIZ9dq1aFVm-17soc5VZFmxI";
+        let db = null;
+
+        if (isFirebaseConfigured) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+            } catch (err) {
+                console.error("Firebase 初始化失敗:", err);
+                showToast("Firebase 連線初始化失敗，請檢查設定檔！", "error");
+            }
+        } else {
+            document.getElementById("firebase-demo-banner").classList.remove("hidden");
+        }
+
+        // ---------------------------------------------------------------------
+        // 全域狀態變數
+        // ---------------------------------------------------------------------
+        const LOCAL_CODES_KEY = "my_santa_codes_v1";
+        const LOCAL_DEMO_DB_KEY = "santa_demo_firestore_fallback";
+
+        let selectedStarRating = 5;
+        let currentUploadedPhotoBase64 = null;
+        let lastGeneratedCode = "";
+        let activeKidListenerUnsubscribe = null; // Firestore onSnapshot 取消訂閱函式
+        let isEnvelopeOpened = false; // 當前查看的回信是否已被小朋友點擊拆開
+        let activeAdminCode = null; // 家長目前在工作坊解鎖的代碼
+
+        const STAMP_DETAILS = {
+            "official-post": {
+                icon: "📮",
+                title: "北極郵政官方認證",
+                subtitle: "NORTH POLE OFFICIAL POST"
+            },
+            "good-kid-award": {
+                icon: "🏅",
+                title: "乖寶寶特等獎認證",
+                subtitle: "SUPER NICE LIST AWARD"
+            },
+            "reindeer-express": {
+                icon: "🦌",
+                title: "馴鹿特快專遞印記",
+                subtitle: "RUDOLPH EXPRESS DELIVERY"
+            }
+        };
+
+        // ---------------------------------------------------------------------
+        // 資料庫操作抽象層 (自動支援 Firebase Firestore 或 本機展示備援)
+        // ---------------------------------------------------------------------
+        async function dbGetLetter(code) {
+            if (db) {
+                const docRef = doc(db, "santa_letters", code);
+                const snap = await getDoc(docRef);
+                return snap.exists() ? snap.data() : null;
+            } else {
+                const all = JSON.parse(localStorage.getItem(LOCAL_DEMO_DB_KEY) || "{}");
+                return all[code] || null;
+            }
+        }
+
+        async function dbSaveNewLetter(code, data) {
+            if (db) {
+                const docRef = doc(db, "santa_letters", code);
+                await setDoc(docRef, data);
+            } else {
+                const all = JSON.parse(localStorage.getItem(LOCAL_DEMO_DB_KEY) || "{}");
+                all[code] = data;
+                localStorage.setItem(LOCAL_DEMO_DB_KEY, JSON.stringify(all));
+            }
+        }
+
+        async function dbUpdateReply(code, replyData) {
+            if (db) {
+                const docRef = doc(db, "santa_letters", code);
+                await updateDoc(docRef, replyData);
+            } else {
+                const all = JSON.parse(localStorage.getItem(LOCAL_DEMO_DB_KEY) || "{}");
+                if (all[code]) {
+                    all[code] = { ...all[code], ...replyData };
+                    localStorage.setItem(LOCAL_DEMO_DB_KEY, JSON.stringify(all));
+                }
+            }
+        }
+
+        // 產生不重複的 4 位數代碼 (1000 ~ 9999)
+        async function generateUnique4DigitCode() {
+            for (let attempt = 0; attempt < 25; attempt++) {
+                const code = String(Math.floor(1000 + Math.random() * 9000));
+                const existing = await dbGetLetter(code);
+                if (!existing) {
+                    return code;
+                }
+            }
+            throw new Error("無法產生不重複的代碼，請稍後再試");
+        }
+
+        // 儲存這台裝置寄過的代碼清單到 localStorage (方便同裝置快速點擊)
+        function saveCodeToDeviceHistory(code, kidName) {
+            try {
+                const list = JSON.parse(localStorage.getItem(LOCAL_CODES_KEY) || "[]");
+                const filtered = list.filter(item => item.code !== code);
+                filtered.unshift({ code, kidName });
+                localStorage.setItem(LOCAL_CODES_KEY, JSON.stringify(filtered.slice(0, 10)));
+                renderSavedCodesChips();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderSavedCodesChips() {
+            const container = document.getElementById("saved-codes-container");
+            const chipsBox = document.getElementById("saved-codes-chips");
+            const list = JSON.parse(localStorage.getItem(LOCAL_CODES_KEY) || "[]");
+
+            if (list.length === 0) {
+                container.classList.add("hidden");
+                return;
+            }
+
+            container.classList.remove("hidden");
+            chipsBox.innerHTML = list.map(item => `
+                <button type="button" onclick="quickFillAndLookup('${item.code}')" 
+                    class="px-3.5 py-1.5 rounded-full bg-amber-900/10 hover:bg-christmas-red hover:text-white text-christmas-ink font-bold text-xs transition border border-amber-800/25 flex items-center gap-1.5">
+                    <span>🧒 ${escapeHTML(item.kidName)}</span>
+                    <span class="font-mono bg-white/80 text-christmas-red px-1.5 py-0.5 rounded">${item.code}</span>
+                </button>
+            `).join("");
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. 小朋友寫信相關互動
+        // ---------------------------------------------------------------------
+        window.setStarRating = function (stars) {
+            selectedStarRating = stars;
+            const btns = document.querySelectorAll(".star-btn");
+            btns.forEach(btn => {
+                const val = Number(btn.dataset.star);
+                btn.style.opacity = val <= stars ? "1" : "0.28";
+            });
+            const labels = {
+                1: "1 顆星（正在努力變乖中！）",
+                2: "2 顆星（有在進步的好孩子）",
+                3: "3 顆星（表現不錯喔！）",
+                4: "4 顆星（很棒的乖寶寶！）",
+                5: "5 顆星超級乖寶寶！"
+            };
+            document.getElementById("star-rating-label").textContent = labels[stars];
+        };
+
+        // 圖片壓縮處理 (最大寬度 800px，JPEG 0.65 品質，確保小於 250KB 符合 Firestore 文件上限)
+        window.handlePhotoUpload = function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+                showToast("請選擇圖片檔案喔！", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const MAX_WIDTH = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height = Math.round((height * MAX_WIDTH) / width);
+                        width = MAX_WIDTH;
+                    }
+
+                    const canvas = document.createElement("canvas");
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    let quality = 0.65;
+                    let dataUrl = canvas.toDataURL("image/jpeg", quality);
+
+                    // 若仍超過 240KB 則再適度降低品質以確保 Firestore 寫入穩定
+                    while (dataUrl.length > 240000 && quality > 0.3) {
+                        quality -= 0.1;
+                        dataUrl = canvas.toDataURL("image/jpeg", quality);
+                    }
+
+                    currentUploadedPhotoBase64 = dataUrl;
+                    const approxKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+
+                    document.getElementById("photo-preview-img").src = dataUrl;
+                    document.getElementById("photo-size-info").innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i>照片已壓縮優化完成（約 ${approxKB} KB），隨時可以寄出！`;
+                    document.getElementById("photo-preview-box").classList.remove("hidden");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.removeUploadedPhoto = function () {
+            currentUploadedPhotoBase64 = null;
+            document.getElementById("kid-photo-input").value = "";
+            document.getElementById("photo-preview-box").classList.add("hidden");
+            document.getElementById("photo-preview-img").src = "";
+        };
+
+        window.handleSendLetter = async function (event) {
+            event.preventDefault();
+
+            const nameInput = document.getElementById("kid-name");
+            const deedsInput = document.getElementById("kid-deeds");
+            const wishInput = document.getElementById("kid-wish");
+            const sendBtn = document.getElementById("send-letter-btn");
+
+            const kidName = nameInput.value.trim();
+            const wish = wishInput.value.trim();
+
+            if (!kidName || !wish) {
+                showToast("請記得填寫你的名字和聖誕願望喔！", "error");
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>北極特快車傳送中...</span>`;
+
+            try {
+                const secretCode = await generateUnique4DigitCode();
+                const now = new Date();
+                const formattedTime = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+                const letterPayload = {
+                    code: secretCode,
+                    kidName: kidName,
+                    starRating: selectedStarRating,
+                    deeds: deedsInput.value.trim(),
+                    wish: wish,
+                    photo: currentUploadedPhotoBase64 || "",
+                    createdAt: formattedTime,
+                    replied: false,
+                    replyText: "",
+                    stamp: "official-post",
+                    repliedAt: ""
+                };
+
+                await dbSaveNewLetter(secretCode, letterPayload);
+                saveCodeToDeviceHistory(secretCode, kidName);
+
+                // 觸發寄信飛出與雪橇動畫
+                const envelopeWrapper = document.getElementById("letter-envelope-wrapper");
+                const sleighOverlay = document.getElementById("sleigh-animation-overlay");
+                const sleighRunner = document.getElementById("sleigh-runner");
+
+                envelopeWrapper.classList.add("animate-fly-letter");
+                sleighOverlay.classList.remove("hidden");
+                sleighRunner.classList.remove("animate-sleigh");
+                void sleighRunner.offsetWidth;
+                sleighRunner.classList.add("animate-sleigh");
+
+                setTimeout(() => {
+                    envelopeWrapper.classList.remove("animate-fly-letter");
+                    sleighOverlay.classList.add("hidden");
+
+                    // 重置表單
+                    nameInput.value = "";
+                    deedsInput.value = "";
+                    wishInput.value = "";
+                    setStarRating(5);
+                    removeUploadedPhoto();
+
+                    // 顯示 4 位數專屬代碼彈窗
+                    lastGeneratedCode = secretCode;
+                    document.getElementById("modal-kid-name").textContent = kidName;
+                    document.getElementById("modal-generated-code").textContent = secretCode;
+                    document.getElementById("code-success-modal").classList.remove("hidden");
+                }, 1300);
+
+            } catch (err) {
+                console.error("寄信失敗:", err);
+                showToast("傳送失敗，請檢查網路連線或 Firebase 權限規則！", "error");
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = `<span>寄往北極</span><i class="fa-solid fa-paper-plane"></i>`;
+            }
+        };
+
+        window.copyGeneratedCode = function () {
+            if (!lastGeneratedCode) return;
+            const tempInput = document.createElement("input");
+            tempInput.value = lastGeneratedCode;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast(`已複製專屬代碼：${lastGeneratedCode}！`, "success");
+        };
+
+        window.closeCodeModalAndGoInbox = function () {
+            document.getElementById("code-success-modal").classList.add("hidden");
+            switchKidTab("inbox");
+            document.getElementById("kid-lookup-code-input").value = lastGeneratedCode;
+            lookupLetterByCode();
+        };
+
+        // ---------------------------------------------------------------------
+        // 2. 小朋友查詢回信 (透過 4 位數代碼即時監聽 Firestore)
+        // ---------------------------------------------------------------------
+        window.switchKidTab = function (tabName) {
+            const writeSec = document.getElementById("kid-write-section");
+            const inboxSec = document.getElementById("kid-inbox-section");
+            const btnWrite = document.getElementById("tab-btn-write");
+            const btnInbox = document.getElementById("tab-btn-inbox");
+
+            if (tabName === "write") {
+                writeSec.classList.remove("hidden");
+                inboxSec.classList.add("hidden");
+                btnWrite.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 bg-christmas-red text-white shadow-md";
+                btnInbox.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 text-amber-100 hover:bg-white/10 relative";
+            } else {
+                writeSec.classList.add("hidden");
+                inboxSec.classList.remove("hidden");
+                btnInbox.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 bg-christmas-red text-white shadow-md relative";
+                btnWrite.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 text-amber-100 hover:bg-white/10";
+                renderSavedCodesChips();
+            }
+        };
+
+        window.quickFillAndLookup = function (code) {
+            document.getElementById("kid-lookup-code-input").value = code;
+            lookupLetterByCode();
+        };
+
+        window.lookupLetterByCode = async function () {
+            const codeInput = document.getElementById("kid-lookup-code-input");
+            const code = codeInput.value.trim();
+            const resultArea = document.getElementById("kid-lookup-result-area");
+
+            if (!/^\d{4}$/.test(code)) {
+                showToast("請輸入正確的 4 位數字代碼喔！", "error");
+                return;
+            }
+
+            // 取消先前的即時監聽
+            if (activeKidListenerUnsubscribe) {
+                activeKidListenerUnsubscribe();
+                activeKidListenerUnsubscribe = null;
+            }
+            isEnvelopeOpened = false;
+
+            resultArea.innerHTML = `
+                <div class="parchment-paper rounded-3xl p-8 text-center shadow-xl">
+                    <i class="fa-solid fa-snowflake fa-spin text-3xl text-christmas-red mb-2"></i>
+                    <p class="font-bold text-christmas-ink">正在連線北極郵局查詢代碼 ${code} ...</p>
+                </div>
+            `;
+
+            if (db) {
+                // 使用 Firestore onSnapshot 即時監聽：家長一按送出回信，小朋友畫面立刻跳出通知！
+                const docRef = doc(db, "santa_letters", code);
+                activeKidListenerUnsubscribe = onSnapshot(docRef, (snap) => {
+                    if (!snap.exists()) {
+                        renderCodeNotFound(resultArea, code);
+                        return;
+                    }
+                    renderKidLetterStatus(resultArea, snap.data());
+                }, (err) => {
+                    console.error("監聽信件失敗:", err);
+                    showToast("讀取信件失敗，請確認網路連線", "error");
+                });
+            } else {
+                // 本機展示備援模式
+                const data = await dbGetLetter(code);
+                if (!data) {
+                    renderCodeNotFound(resultArea, code);
+                } else {
+                    renderKidLetterStatus(resultArea, data);
+                }
+            }
+        };
+
+        function renderCodeNotFound(container, code) {
+            container.innerHTML = `
+                <div class="parchment-paper rounded-3xl p-8 text-center shadow-xl border-2 border-red-300 animate-reveal">
+                    <div class="text-5xl mb-3">🔍</div>
+                    <h3 class="font-serif text-xl font-bold text-christmas-red">找不到代碼「${escapeHTML(code)}」的信件</h3>
+                    <p class="text-sm text-amber-900/75 mt-1">請確認 4 位數字是否輸入正確，或是先到「寫信寄往北極」寄出你的第一封信吧！</p>
+                </div>
+            `;
+        }
+
+        function renderKidLetterStatus(container, letter) {
+            const starsStr = "⭐".repeat(letter.starRating || 5);
+
+            // 情況 A：家長（聖誕老公公）尚未送出回信
+            if (!letter.replied) {
+                container.innerHTML = `
+                    <div class="parchment-paper rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-christmas-gold/50 animate-reveal space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-800/15 pb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="text-4xl">🦌</span>
+                                <div>
+                                    <span class="text-xs font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">代碼 #${escapeHTML(letter.code)} • 等待回信中</span>
+                                    <h3 class="font-serif text-xl font-bold text-christmas-ink mt-1">信件已安全抵達北極！</h3>
+                                </div>
+                            </div>
+                            <span class="text-xs text-amber-900/60">寄件時間：${escapeHTML(letter.createdAt)}</span>
+                        </div>
+
+                        <p class="text-sm sm:text-base text-christmas-green font-medium bg-emerald-50/90 p-4 rounded-2xl border border-emerald-200">
+                            🎅 聖誕老公公正在北極辦公室閱讀 <strong>${escapeHTML(letter.kidName)}</strong> 的信件與願望，請稍後再回來查看驚喜回信喔！（停留在此畫面也會自動接收最新通知）
+                        </p>
+
+                        <!-- 顯示小朋友當初寄出的信件摘要 -->
+                        <div class="bg-white/75 rounded-2xl p-4 border border-amber-800/15 space-y-2 text-sm">
+                            <p><strong>乖寶寶指數：</strong>${starsStr}</p>
+                            ${letter.deeds ? `<p><strong>今年做的好事：</strong>${escapeHTML(letter.deeds)}</p>` : ""}
+                            <p><strong>聖誕願望：</strong>${escapeHTML(letter.wish)}</p>
+                            ${letter.photo ? `<img src="${letter.photo}" onclick="openImageModal(this.src)" class="max-h-40 rounded-xl mt-2 border-2 border-white shadow cursor-zoom-in" alt="附件照片">` : ""}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 情況 B：聖誕老公公已經回信，但小朋友還沒點擊拆開信封 -> 顯示即時發光通知與密封信封
+            if (!isEnvelopeOpened) {
+                container.innerHTML = `
+                    <div class="space-y-4 animate-reveal">
+                        <!-- 即時發光通知橫幅 -->
+                        <div onclick="openKidReplyEnvelope('${letter.code}')" class="cursor-pointer bg-gradient-to-r from-christmas-red via-red-700 to-christmas-red border-2 border-christmas-gold rounded-2xl p-4 sm:p-5 shadow-[0_10px_30px_rgba(212,175,55,0.45)] flex flex-col sm:flex-row items-center justify-between gap-4 text-white transform hover:scale-[1.01] transition">
+                            <div class="flex items-center gap-3.5 text-center sm:text-left flex-col sm:flex-row">
+                                <div class="w-12 h-12 rounded-full bg-christmas-gold text-christmas-red flex items-center justify-center text-2xl shadow-lg animate-bounce shrink-0">
+                                    🎅
+                                </div>
+                                <div>
+                                    <span class="bg-christmas-gold text-christmas-red text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase">NEW REPLY</span>
+                                    <h3 class="font-serif font-bold text-lg sm:text-xl text-christmas-lightGold mt-0.5">叮咚！聖誕老公公回信了！</h3>
+                                    <p class="text-xs sm:text-sm text-amber-100">給 <strong>${escapeHTML(letter.kidName)}</strong> 的專屬北極回信已經送達，快點擊拆開信封！</p>
+                                </div>
+                            </div>
+                            <span class="px-5 py-2.5 rounded-xl bg-christmas-gold hover:bg-amber-300 text-christmas-red font-extrabold text-sm shadow-md shrink-0">
+                                點擊拆開信封 ✉️
+                            </span>
+                        </div>
+
+                        <!-- 密封火漆信封卡片 -->
+                        <div onclick="openKidReplyEnvelope('${letter.code}')" class="cursor-pointer group airmail-border rounded-3xl shadow-2xl">
+                            <div class="parchment-paper rounded-[20px] p-8 text-center flex flex-col items-center justify-center space-y-3">
+                                <div class="wax-seal w-24 h-24 rounded-full flex flex-col items-center justify-center text-christmas-red group-hover:scale-110 transition-transform">
+                                    <span class="text-4xl">🎅</span>
+                                    <span class="text-[10px] font-black tracking-tighter uppercase mt-0.5">OPEN ME</span>
+                                </div>
+                                <h4 class="font-serif text-xl sm:text-2xl font-bold text-christmas-ink">
+                                    收件人：${escapeHTML(letter.kidName)}（代碼 #${escapeHTML(letter.code)}）
+                                </h4>
+                                <p class="text-xs sm:text-sm text-amber-900/75">回信時間：${escapeHTML(letter.repliedAt)} • 點擊火漆印章開啟信件</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 情況 C：小朋友已點擊拆開信封 -> 完整展示羊皮紙回信卡片
+            const stamp = STAMP_DETAILS[letter.stamp] || STAMP_DETAILS["official-post"];
+            container.innerHTML = `
+                <div id="printable-reply-card" class="airmail-border rounded-3xl shadow-2xl animate-reveal">
+                    <div class="parchment-paper rounded-[20px] p-6 sm:p-10 relative overflow-hidden">
+                        
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-christmas-gold/50 pb-4 mb-6">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-christmas-red text-christmas-lightGold flex items-center justify-center text-2xl shadow border-2 border-christmas-gold">
+                                    🎅
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold tracking-widest text-christmas-red uppercase">FROM THE DESK OF SANTA CLAUS</span>
+                                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-christmas-ink">來自北極的聖誕回信</h3>
+                                </div>
+                            </div>
+                            <div class="text-xs text-amber-900/75 sm:text-right">
+                                <div>收件人：<strong class="text-christmas-ink text-sm">${escapeHTML(letter.kidName)}</strong></div>
+                                <div>專屬代碼：<span class="font-mono font-bold">#${escapeHTML(letter.code)}</span></div>
+                                <div>回信時間：${escapeHTML(letter.repliedAt)}</div>
+                            </div>
+                        </div>
+
+                        <!-- 家長親手寫的回信內容 -->
+                        <div class="font-serif text-base sm:text-lg leading-loose text-christmas-ink whitespace-pre-line mb-8 px-1">
+                            ${escapeHTML(letter.replyText)}
+                        </div>
+
+                        <!-- 底部金色火漆印章與簽名 -->
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4 border-t border-dashed border-amber-800/25">
+                            <div class="flex items-center gap-4">
+                                <div class="wax-seal w-20 h-20 rounded-full flex flex-col items-center justify-center text-christmas-red select-none shrink-0 transform -rotate-6">
+                                    <span class="text-2xl">${stamp.icon}</span>
+                                    <span class="text-[9px] font-black tracking-tighter uppercase mt-0.5">NORTH POLE</span>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-christmas-red text-sm sm:text-base">${stamp.title}</div>
+                                    <div class="text-[11px] tracking-wider text-amber-900/60 font-mono">${stamp.subtitle}</div>
+                                    <div class="text-xs text-christmas-green font-medium mt-1">✓ 北極聖誕郵局官方認證回信</div>
+                                </div>
+                            </div>
+
+                            <div class="text-center sm:text-right">
+                                <p class="font-festive text-3xl text-christmas-red font-bold">Santa Claus</p>
+                                <p class="font-serif text-sm font-bold text-christmas-ink">愛你的 聖誕老公公 敬上</p>
+                            </div>
+                        </div>
+
+                        <!-- 折疊查看原信 & 下載/列印功能列 -->
+                        <div class="mt-6 pt-4 border-t border-amber-800/15 flex flex-wrap items-center justify-between gap-3 no-print">
+                            <details class="text-xs text-amber-900/80 cursor-pointer">
+                                <summary class="font-bold hover:text-christmas-red">查看 ${escapeHTML(letter.kidName)} 當初寄出的信件</summary>
+                                <div class="mt-2 p-3 bg-white/80 rounded-xl border border-amber-800/15 space-y-1.5">
+                                    <p><strong>乖寶寶指數：</strong>${starsStr}</p>
+                                    ${letter.deeds ? `<p><strong>今年做的好事：</strong>${escapeHTML(letter.deeds)}</p>` : ""}
+                                    <p><strong>聖誕願望：</strong>${escapeHTML(letter.wish)}</p>
+                                    ${letter.photo ? `<img src="${letter.photo}" onclick="openImageModal(this.src)" class="max-h-36 rounded-lg mt-2 border border-amber-300 cursor-zoom-in" alt="附件">` : ""}
+                                </div>
+                            </details>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="downloadReplyImage('${escapeHTML(letter.kidName)}')" class="px-3.5 py-2 rounded-xl bg-christmas-gold/30 hover:bg-christmas-gold/50 text-christmas-ink font-bold text-xs transition flex items-center gap-1.5 border border-christmas-gold">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span>下載紀念卡片</span>
+                                </button>
+                                <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-christmas-green hover:bg-christmas-lightGreen text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-print"></i>
+                                    <span>列印回信</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
+
+        window.openKidReplyEnvelope = async function (code) {
+            isEnvelopeOpened = true;
+            const data = await dbGetLetter(code);
+            if (data) {
+                renderKidLetterStatus(document.getElementById("kid-lookup-result-area"), data);
+            }
+        };
+
+        window.downloadReplyImage = function (kidName) {
+            const target = document.getElementById("printable-reply-card");
+            if (!target) return;
+
+            showToast("正在製作專屬聖誕回信圖片...", "info");
+            const noPrintEls = target.querySelectorAll(".no-print");
+            noPrintEls.forEach(el => el.style.display = "none");
+
+            html2canvas(target, {
+                scale: 2,
+                backgroundColor: "#FDF8E7",
+                useCORS: true
+            }).then(canvas => {
+                noPrintEls.forEach(el => el.style.display = "");
+                const link = document.createElement("a");
+                link.download = `聖誕老公公的回信_${kidName}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                showToast("紀念卡片下載完成！", "success");
+            }).catch(err => {
+                noPrintEls.forEach(el => el.style.display = "");
+                console.error(err);
+                showToast("圖片匯出失敗，請改用列印功能儲存喔！", "error");
+            });
+        };
+
+        // ---------------------------------------------------------------------
+        // 3.  聖誕老公公工作坊 (憑 4 位數代碼解鎖單一信件)
+        // ---------------------------------------------------------------------
+        window.switchToSantaMode = function () {
+            if (activeKidListenerUnsubscribe) {
+                activeKidListenerUnsubscribe();
+                activeKidListenerUnsubscribe = null;
+            }
+            document.getElementById("kid-view").classList.add("hidden");
+            document.getElementById("santa-view").classList.remove("hidden");
+            document.getElementById("main-title").textContent = "北極工作坊 • 秘密通道";
+            document.getElementById("main-subtitle").textContent = "輸入小朋友的 4 位數專屬代碼，為寶貝親手寫下獨一無二的聖誕回信！";
+
+            // 每次進入工作坊先清空先前解鎖狀態，確保隱私
+            activeAdminCode = null;
+            document.getElementById("santa-admin-code-input").value = "";
+            document.getElementById("santa-editor-panel").classList.add("hidden");
+            setTimeout(() => document.getElementById("santa-admin-code-input").focus(), 100);
+        };
+
+        window.switchToKidMode = function () {
+            document.getElementById("santa-view").classList.add("hidden");
+            document.getElementById("kid-view").classList.remove("hidden");
+            document.getElementById("main-title").textContent = "寫給聖誕老公公的信";
+            document.getElementById("main-subtitle").textContent = "寫下你的聖誕願望與照片，送出後會獲得一組「4 位數專屬秘密代碼」，只有你們家看得到喔！";
+        };
+
+        window.unlockLetterForSanta = async function () {
+            const input = document.getElementById("santa-admin-code-input");
+            const code = input.value.trim();
+
+            if (!/^\d{4}$/.test(code)) {
+                showToast("請輸入正確的 4 位數字代碼！", "error");
+                return;
+            }
+
+            try {
+                const letter = await dbGetLetter(code);
+                if (!letter) {
+                    showToast("找不到這組代碼的信件，請確認 4 位數字是否正確", "error");
+                    document.getElementById("santa-editor-panel").classList.add("hidden");
+                    return;
+                }
+
+                activeAdminCode = code;
+                document.getElementById("admin-display-code").textContent = letter.code;
+                document.getElementById("admin-display-date").textContent = `寄件時間：${letter.createdAt}`;
+                document.getElementById("admin-display-name").textContent = `${letter.kidName} 的聖誕來信`;
+                document.getElementById("admin-display-stars").textContent = "⭐".repeat(letter.starRating || 5) + ` (${letter.starRating || 5} 顆星)`;
+
+                const deedsWrap = document.getElementById("admin-deeds-wrapper");
+                if (letter.deeds) {
+                    deedsWrap.classList.remove("hidden");
+                    document.getElementById("admin-display-deeds").textContent = letter.deeds;
+                } else {
+                    deedsWrap.classList.add("hidden");
+                }
+
+                document.getElementById("admin-display-wish").textContent = letter.wish;
+
+                const photoWrap = document.getElementById("admin-photo-wrapper");
+                const photoImg = document.getElementById("admin-display-photo");
+                if (letter.photo) {
+                    photoWrap.classList.remove("hidden");
+                    photoImg.src = letter.photo;
+                } else {
+                    photoWrap.classList.add("hidden");
+                    photoImg.src = "";
+                }
+
+                const statusBadge = document.getElementById("admin-reply-status-badge");
+                if (letter.replied) {
+                    statusBadge.textContent = `✓ 已於 ${letter.repliedAt} 送出回信`;
+                    statusBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+                } else {
+                    statusBadge.textContent = "等待撰寫回信";
+                    statusBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-200 text-amber-900";
+                }
+
+                // 載入既有的回信 (若尚未回信則是完全空白)
+                document.getElementById("santa-reply-textarea").value = letter.replyText || "";
+                const stampRadio = document.querySelector(`input[name="santa-stamp"][value="${letter.stamp || "official-post"}"]`);
+                if (stampRadio) stampRadio.checked = true;
+
+                document.getElementById("santa-editor-panel").classList.remove("hidden");
+                showToast(`已成功讀取 ${letter.kidName} 的信件！`, "success");
+
+            } catch (err) {
+                console.error("讀取信件失敗:", err);
+                showToast("讀取失敗，請檢查 Firebase 設定或網路狀態", "error");
+            }
+        };
+
+        window.submitSantaReply = async function () {
+            if (!activeAdminCode) return;
+
+            const replyText = document.getElementById("santa-reply-textarea").value.trim();
+            if (!replyText) {
+                showToast("請先在輸入框寫下要回覆給小朋友的內容喔！", "error");
+                return;
+            }
+
+            const selectedStamp = document.querySelector('input[name="santa-stamp"]:checked')?.value || "official-post";
+            const submitBtn = document.getElementById("submit-reply-btn");
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>正在送出北極回信...</span>`;
+
+            try {
+                const now = new Date();
+                const formattedNow = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+                await dbUpdateReply(activeAdminCode, {
+                    replied: true,
+                    replyText: replyText,
+                    stamp: selectedStamp,
+                    repliedAt: formattedNow
+                });
+
+                const statusBadge = document.getElementById("admin-reply-status-badge");
+                statusBadge.textContent = `✓ 已於 ${formattedNow} 送出回信`;
+                statusBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+
+                showToast("回信已送出！小朋友輸入代碼就能立刻看到新信通知囉！", "success");
+            } catch (err) {
+                console.error("送出回信失敗:", err);
+                showToast("送出回信失敗，請稍後再試", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>送出回信給小朋友</span>`;
+            }
+        };
+
+        // ---------------------------------------------------------------------
+        // 4. 圖片放大燈箱、Toast 與雪花動畫
+        // ---------------------------------------------------------------------
+        window.openImageModal = function (src) {
+            if (!src) return;
+            document.getElementById("lightbox-img").src = src;
+            document.getElementById("image-lightbox-modal").classList.remove("hidden");
+        };
+
+        window.closeImageModal = function () {
+            document.getElementById("image-lightbox-modal").classList.add("hidden");
+        };
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+
+            const colors = {
+                success: "bg-christmas-green border-christmas-gold text-white",
+                error: "bg-christmas-red border-amber-200 text-white",
+                info: "bg-amber-900 border-christmas-gold text-amber-50"
+            };
+            const icons = { success: "🎄", error: "🔔", info: "✨" };
+
+            toast.className = `${colors[type] || colors.success} border-2 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold transform transition-all duration-300 translate-y-[-10px] opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span class="text-xl">${icons[type]}</span><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove("translate-y-[-10px]", "opacity-0"));
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-[-10px]");
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function initSnowfall() {
+            const canvas = document.getElementById("snowCanvas");
+            const ctx = canvas.getContext("2d");
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener("resize", () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakeCount = Math.min(70, Math.floor(width / 18));
+            const flakes = Array.from({ length: flakeCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 3 + 1.2,
+                speedY: Math.random() * 1 + 0.4,
+                speedX: Math.random() * 0.6 - 0.3,
+                opacity: Math.random() * 0.6 + 0.3
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                for (let f of flakes) {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+                    ctx.fill();
+                    f.y += f.speedY;
+                    f.x += f.speedX + Math.sin(f.y * 0.01) * 0.3;
+                    if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                }
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+        }
+
+        window.addEventListener("load", () => {
+            initSnowfall();
+            renderSavedCodesChips();
+        });
+    </script>
+</body>
+</html>
